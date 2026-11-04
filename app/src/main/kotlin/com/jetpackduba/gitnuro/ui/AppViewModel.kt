@@ -76,6 +76,18 @@ class AppViewModel @Inject constructor(
             currentTab.value = newTab
         }
 
+        if (tabToBeReplaced != null) {
+            tabToBeReplaced.data.dispose()
+            val remainingTabs = tabs.value.mapNotNull {
+                if (it.data.isLoaded) {
+                    it.data.repositoryPath.value
+                } else {
+                    null
+                }
+            }
+            cleanRepositoriesResourcesUseCase(remainingTabs)
+        }
+
         updatePersistedTabs()
     }
 

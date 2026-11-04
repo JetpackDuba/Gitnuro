@@ -2,6 +2,8 @@
 
 ## Requirements
 
+- **Git:** The `git` executable must be available in the app's PATH for worktree management.
+
 - **JDK 17 or higher**: You don't need this if you only use the JDK installed by IntelliJ IDEA. If you want to build
   using the CLI, check this [section](#alternative-setting-up-jdk-for-use-on-cli).
 - **Rust:** Gitnuro is mainly written in Kotlin (JVM) but also uses Rust for some specific tasks. To set up your Rust
@@ -51,3 +53,15 @@ won't have to open the "Gradle" window again.
 You can also run these in debug mode and set break points in the code.
 
 Alternatively on CLI: `./gradlew run` or `./gradlew test`.
+
+## Worktrees
+
+Use **Worktrees** beside **Open** to list the repository's main and linked worktrees.
+Open a worktree in another tab, or create one using an existing local branch or a new
+branch from the current commit. Relative folder paths are resolved from the current
+worktree. Existing linked worktrees can also be opened with the normal folder picker.
+
+Removal deletes the worktree folder and keeps its branch. Gitnuro asks for confirmation
+and does not force removal of dirty or locked worktrees. The main and current worktrees
+cannot be removed from this dialog. Branch checkout, deletion, and rename respect branches
+checked out in other worktrees.
