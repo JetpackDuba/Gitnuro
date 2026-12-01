@@ -84,7 +84,7 @@ class RawFileManager @Inject constructor(
         entry: DiffEntry,
         side: DiffEntry.Side,
     ): EntryContent.ImageBinary {
-        val tempDir = tempFilesManager.tempDir()
+        val tempDir = tempFilesManager.libsDir()
 
         val prefix = "${entry.getId(side).name().take(20)}_${side.name}_"
         val tempFileName = prefix + entry.fileName.take(FILE_NAME_MAX_LENGTH - prefix.length)
