@@ -3,9 +3,12 @@ package com.jetpackduba.gitnuro.data
 import com.jetpackduba.gitnuro.common.OS
 import com.jetpackduba.gitnuro.common.currentOs
 import com.jetpackduba.gitnuro.common.systemSeparator
+import com.jetpackduba.gitnuro.domain.AppFilesManager
 import javax.inject.Inject
 
-class DataStoreFilesProvider @Inject constructor() {
+class DataStoreFilesProvider @Inject constructor(
+    private val appFilesManager: AppFilesManager,
+) {
     fun getGlobalSettingsPath(): String {
         return getPreferencesDir() + systemSeparator + "user_prefs.preferences_pb"
     }
@@ -42,28 +45,6 @@ class DataStoreFilesProvider @Inject constructor() {
     }
 
     private fun getPreferencesDir(): String {
-        val home = System.getProperty("user.home").orEmpty()
-
-        return when (currentOs) {
-            OS.LINUX -> {
-                val xdgConfigHome: String? = System.getenv("XDG_CONFIG_HOME")
-
-                val settingsPath = if (xdgConfigHome.isNullOrBlank()) {
-                    "$home/.config/gitnuro"
-                } else {
-                    "$xdgConfigHome/gitnuro"
-                }
-
-                settingsPath
-            }
-
-            OS.MAC -> {
-                "$home/Library/Application Support/gitnuro"
-            }
-
-            else -> {
-                System.getProperty("java.util.prefs.userRoot") ?: "$home${systemSeparator}gitnuro"
-            }
-        }
+        return appFilesManager.getAppFolder().absolutePath
     }
 }

@@ -33,6 +33,7 @@ import com.jetpackduba.gitnuro.common.systemSeparator
 import com.jetpackduba.gitnuro.data.DataStoreFilesProvider
 import com.jetpackduba.gitnuro.data.git.signers.AppGpgSigner
 import com.jetpackduba.gitnuro.data.git.signers.SshSigner
+import com.jetpackduba.gitnuro.data.migrations.MigrationsManager
 import com.jetpackduba.gitnuro.domain.AppEnvInfo
 import com.jetpackduba.gitnuro.domain.TempFilesManager
 import com.jetpackduba.gitnuro.domain.credentials.CredentialsRequest
@@ -115,13 +116,18 @@ class App @Inject constructor(
     private val uiStateRepository: UiStateRepository,
     private val getWindowPlacementUseCase: GetWindowPlacementUseCase,
     private val observeAndApplyProxySettingsUseCase: ObserveAndApplyProxySettingsUseCase,
+    private val migrationsManager: MigrationsManager,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
     @OptIn(ExperimentalFoundationApi::class)
     suspend fun start(args: Array<String>) {
         initNativeDependencies()
+
         logsRepository.initLogging()
+
+        migrationsManager.applyMigrations()
+
         observeAndApplyProxySettingsUseCase()
         dataStoreFilesProvider.initDataStoreDirPath()
 
@@ -278,7 +284,7 @@ class App @Inject constructor(
         val gitnuroRsInputStream = javaClass.getResourceAsStream("/$gitnuroRsName")
 
         gitnuroRsInputStream?.use { inputStream ->
-            val tempDir = tempFilesManager.tempDir()
+            val tempDir = tempFilesManager.libsDir()
             val gitnuroRsFile = File(tempDir, gitnuroRsName)
             val outputStream = FileOutputStream(gitnuroRsFile)
 
