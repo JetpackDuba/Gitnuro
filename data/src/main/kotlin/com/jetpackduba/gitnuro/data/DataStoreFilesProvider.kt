@@ -22,6 +22,10 @@ class DataStoreFilesProvider @Inject constructor() {
         return getPreferencesDir() + systemSeparator + "ui_sizes.preferences_pb"
     }
 
+    fun getMigrationsPath(): String {
+        return getPreferencesDir() + systemSeparator + "migrations.preferences_pb"
+    }
+
     fun initDataStoreDirPath() {
         if (currentOs == OS.LINUX) {
             val xdgConfigHome: String? = System.getenv("XDG_CONFIG_HOME")
