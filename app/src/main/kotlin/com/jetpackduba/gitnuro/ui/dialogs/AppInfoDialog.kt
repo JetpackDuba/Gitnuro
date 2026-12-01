@@ -9,9 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.jetpackduba.gitnuro.AppConstants
-import com.jetpackduba.gitnuro.AppConstants.openSourceProjects
-import com.jetpackduba.gitnuro.Project
+import com.jetpackduba.gitnuro.common.AppConstants
+import com.jetpackduba.gitnuro.common.AppConstants.openSourceProjects
+import com.jetpackduba.gitnuro.common.Project
 import com.jetpackduba.gitnuro.app.generated.resources.Res
 import com.jetpackduba.gitnuro.app.generated.resources.app_info_open_source_projects
 import com.jetpackduba.gitnuro.app.generated.resources.generic_button_close

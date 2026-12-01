@@ -31,7 +31,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.jetpackduba.gitnuro.AppConstants
+import com.jetpackduba.gitnuro.common.AppConstants
 import com.jetpackduba.gitnuro.app.generated.resources.*
 import com.jetpackduba.gitnuro.domain.extensions.dirName
 import com.jetpackduba.gitnuro.domain.extensions.dirPath

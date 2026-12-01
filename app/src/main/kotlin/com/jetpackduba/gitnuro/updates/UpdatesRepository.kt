@@ -1,6 +1,6 @@
 package com.jetpackduba.gitnuro.updates
 
-import com.jetpackduba.gitnuro.AppConstants
+import com.jetpackduba.gitnuro.common.AppConstants
 import com.jetpackduba.gitnuro.common.printLog
 import io.ktor.client.*
 import io.ktor.client.call.*

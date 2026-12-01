@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.jetpackduba.gitnuro.AppConstants
+import com.jetpackduba.gitnuro.common.AppConstants
 import com.jetpackduba.gitnuro.app.generated.resources.Res
 import com.jetpackduba.gitnuro.app.generated.resources.bottom_info_bar_app_version
 import com.jetpackduba.gitnuro.app.generated.resources.bottom_info_bar_update_available

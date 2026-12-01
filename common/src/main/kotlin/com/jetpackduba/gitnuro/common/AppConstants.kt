@@ -1,4 +1,4 @@
-package com.jetpackduba.gitnuro
+package com.jetpackduba.gitnuro.common
 
 object AppConstants {
     val openSourceProjects = listOf(
