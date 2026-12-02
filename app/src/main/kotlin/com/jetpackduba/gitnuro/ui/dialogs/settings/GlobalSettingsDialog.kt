@@ -337,7 +337,7 @@ private fun Entry(icon: DrawableResource, name: String, isSelected: Boolean, onC
 
         Text(
             text = name,
-            style = MaterialTheme.typography.body1,
+            style = MaterialTheme.typography.body2,
             color = MaterialTheme.colors.onBackground,
         )
     }
@@ -346,7 +346,7 @@ private fun Entry(icon: DrawableResource, name: String, isSelected: Boolean, onC
 @Composable
 private fun Section(name: String) {
     Text(
-        text = name.uppercase(),
+        text = name,
         color = MaterialTheme.colors.onBackgroundSecondary,
         style = MaterialTheme.typography.body2,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -1009,7 +1009,7 @@ private fun FieldTitles(
         Text(
             text = title,
             color = MaterialTheme.colors.onBackground.copy(alpha = if (enabled) 1F else 0.6F),
-            style = MaterialTheme.typography.body1,
+            style = MaterialTheme.typography.body2,
             fontWeight = FontWeight.Medium,
         )
 
@@ -1017,7 +1017,7 @@ private fun FieldTitles(
             text = subtitle,
             color = MaterialTheme.colors.onBackgroundSecondary.copy(alpha = if (enabled) 1F else 0.6F),
             modifier = Modifier.padding(top = 4.dp),
-            style = MaterialTheme.typography.body2,
+            style = MaterialTheme.typography.caption,
         )
     }
 }
