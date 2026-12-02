@@ -768,21 +768,13 @@ class RepositoryOpenViewModel @Inject constructor(
     private var lastIndexUsedToLoadData = 0
     private val loadItemsMutex = Mutex()
 
-    // TODO Restore functionality after refactoring
-    private val scrollToItem: Flow<GraphCommit> = emptyFlow() /*tabState.taskEvent
-        .filterIsInstance<TaskEvent.ScrollToGraphItem>()
-        .map { it.selectedItem }
-        .filterIsInstance<SelectedItem.CommitBasedItem>()
-        .map { it.revCommit }
-*/
     val scrollToUncommittedChanges: Flow<SelectedItem.UncommittedChanges> = emptyFlow() /*tabState.taskEvent
         .filterIsInstance<TaskEvent.ScrollToGraphItem>()
         .map { it.selectedItem }
         .filterIsInstance()*/
 
-    private val _focusCommit = MutableSharedFlow<GraphCommit>()
-    val focusCommit: Flow<GraphCommit> = merge(_focusCommit, scrollToItem)
-
+    val focusCommit: Flow<GraphCommit>
+        field = MutableSharedFlow<GraphCommit>()
 
     fun onAction(action: StatusAction) {
         statusViewModelExtender.onAction(action)
@@ -882,7 +874,7 @@ class RepositoryOpenViewModel @Inject constructor(
             var startingUiIndex = NONE_MATCHING_INDEX
 
             if (matchingCommits.isNotEmpty()) {
-                _focusCommit.emit(matchingCommits.entries.first().value)
+                focusCommit.emit(matchingCommits.entries.first().value)
                 startingUiIndex = FIRST_INDEX
             }
 
@@ -910,7 +902,7 @@ class RepositoryOpenViewModel @Inject constructor(
         val newCommitToSelect = commits[newIndex - 1]
 
         logSearchFilterResults.value = logSearchFilterResultsValue.copy(index = newIndex)
-        _focusCommit.emit(newCommitToSelect)
+        focusCommit.emit(newCommitToSelect)
     }
 
     suspend fun selectNextFilterCommit() {
@@ -932,7 +924,7 @@ class RepositoryOpenViewModel @Inject constructor(
         val newCommitToSelect = commits[index]
 
         logSearchFilterResults.value = logSearchFilterResultsValue.copy(index = newIndex)
-        _focusCommit.emit(newCommitToSelect)
+        focusCommit.emit(newCommitToSelect)
     }
 
     fun closeSearch() {
