@@ -118,8 +118,8 @@
 
     <!-- Branch context menu -->
     <string name="branch_context_menu_checkout_branch">Checkout de rama</string>
-    <string name="branch_context_menu_merge_branch">Fusión de rama</string>
-    <string name="branch_context_menu_rebase_branch">Rebase de rama</string>
+    <string name="branch_context_menu_merge_branch">Fusionar rama</string>
+    <string name="branch_context_menu_rebase_branch">Rebase de la rama</string>
     <string name="branch_context_menu_push_current_to_target">Push de "%1$s" a "%2$s"</string>
     <string name="branch_context_menu_pull_target_to_current">Pull de "%1$s" a "%2$s"</string>
     <string name="branch_context_menu_rename_branch">Renombrar rama</string>
