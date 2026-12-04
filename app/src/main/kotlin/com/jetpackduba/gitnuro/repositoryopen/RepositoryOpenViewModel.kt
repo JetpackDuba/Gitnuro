@@ -78,6 +78,7 @@ private const val TAG = "TabViewModel"
  */
 class RepositoryOpenViewModel @Inject constructor(
     private val getWorktreeUseCase: GetWorktreeUseCase,
+    val worktreesUseCase: WorktreesUseCase,
     private val historyViewModelProvider: Provider<HistoryViewModel>,
     private val recentRepositoriesRepository: RecentRepositoriesRepository,
     private val openFilePickerUseCase: OpenFilePickerUseCase,

@@ -1,6 +1,8 @@
 package com.jetpackduba.gitnuro.di.modules
 
 import com.jetpackduba.gitnuro.common.TabScope
+import com.jetpackduba.gitnuro.data.git.GetCommonDirectoryGitAction
+import com.jetpackduba.gitnuro.data.git.worktrees.WorktreesGitAction
 import com.jetpackduba.gitnuro.data.git.GetWorktreePathGitAction
 import com.jetpackduba.gitnuro.data.git.author.LoadAuthorGitAction
 import com.jetpackduba.gitnuro.data.git.author.SaveAuthorGitAction
@@ -31,6 +33,14 @@ import dagger.Module
 
 @Module
 interface TabScopeGitActionsModule {
+
+    @Binds
+    @TabScope
+    fun bindsWorktreesGitAction(action: WorktreesGitAction): IWorktreesGitAction
+
+    @Binds
+    @TabScope
+    fun bindsGetCommonDirectoryGitAction(action: GetCommonDirectoryGitAction): IGetCommonDirectoryGitAction
 
     @Binds
     @TabScope

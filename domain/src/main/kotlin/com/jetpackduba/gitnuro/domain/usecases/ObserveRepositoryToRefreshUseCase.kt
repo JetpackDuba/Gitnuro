@@ -7,6 +7,7 @@ import com.jetpackduba.gitnuro.common.systemSeparator
 import com.jetpackduba.gitnuro.domain.GitConstants
 import com.jetpackduba.gitnuro.domain.TabCoroutineScope
 import com.jetpackduba.gitnuro.domain.errors.okOrNull
+import com.jetpackduba.gitnuro.domain.interfaces.IGetCommonDirectoryGitAction
 import com.jetpackduba.gitnuro.domain.interfaces.IFileChangesWatcher
 import com.jetpackduba.gitnuro.domain.interfaces.IGetStatusGitAction
 import com.jetpackduba.gitnuro.domain.models.WatcherEvent
@@ -26,6 +27,7 @@ class ObserveRepositoryToRefreshUseCase @Inject constructor(
     private val fileChangesWatcher: IFileChangesWatcher,
     private val repositoryDataRepository: RepositoryDataRepository,
     private val getWorktreeUseCase: GetWorktreeUseCase,
+    private val getCommonDirectoryGitAction: IGetCommonDirectoryGitAction,
     private val refreshDataUseCase: RefreshDataUseCase,
     private val repositoryStateRepository: RepositoryStateRepository,
     private val getStatusGitAction: IGetStatusGitAction,
@@ -41,6 +43,7 @@ class ObserveRepositoryToRefreshUseCase @Inject constructor(
         val repositoryPath = repositoryDataRepository.repositoryPath ?: return
         tabCoroutineScope.launch {
             val worktreeDir = getWorktreeUseCase().okOrNull() ?: return@launch
+            val commonDir = getCommonDirectoryGitAction(repositoryPath).okOrNull() ?: repositoryPath
             launch {
                 fileChangesWatcher
                     .observeEvents()
@@ -71,7 +74,7 @@ class ObserveRepositoryToRefreshUseCase @Inject constructor(
                                         return@collect
                                     }
                                     
-                                    val hasGitDirChanged = changes.any { it.path.startsWith(repositoryPath) }
+                                    val hasGitDirChanged = changes.any { it.path.startsWith(repositoryPath) || it.path.startsWith(commonDir) }
 
                                     updateWatchedDirectories(event, repositoryPath, worktreeDir + systemSeparator)
 
@@ -94,8 +97,10 @@ class ObserveRepositoryToRefreshUseCase @Inject constructor(
 
             fileChangesWatcher.addPathToWatch(worktreeDir, false)
             fileChangesWatcher.addPathToWatch(repositoryPath, false)
-            fileChangesWatcher.addPathToWatch("$repositoryPath${systemSeparator}refs", true)
-            fileChangesWatcher.addPathToWatch("$repositoryPath${systemSeparator}modules", true)
+            if (commonDir != repositoryPath) fileChangesWatcher.addPathToWatch(commonDir, false)
+            fileChangesWatcher.addPathToWatch("$commonDir${systemSeparator}refs", true)
+            fileChangesWatcher.addPathToWatch("$commonDir${systemSeparator}modules", true)
+            fileChangesWatcher.addPathToWatch("$commonDir${systemSeparator}worktrees", true)
 
             val status = getStatusGitAction(repositoryPath).okOrNull()
 
