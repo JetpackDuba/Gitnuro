@@ -204,7 +204,7 @@ fun DiffPane(
                     is DiffResult.Submodule -> {
                         SubmoduleDiff(
                             diffResult,
-                            onOpenSubmodule = { viewModel.openSubmodule(diffResult.diffEntry.filePath) }
+                            onOpenSubmodule = { viewModel.onOpenSubmoduleInTab(diffResult.diffEntry.filePath) }
                         )
                     }
                 }

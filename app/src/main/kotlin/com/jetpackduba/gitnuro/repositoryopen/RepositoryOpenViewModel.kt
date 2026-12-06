@@ -1079,17 +1079,6 @@ class RepositoryOpenViewModel @Inject constructor(
 
     fun discardHunkLine(entry: DiffEntry, hunk: Hunk, line: Line) = discardHunkLineUseCase(entry, hunk, line)
 
-    fun openSubmodule(path: String) {
-        val repositoryPath = repositoryDataRepository.repositoryPath
-
-        // TODO RepositoryPath point to .git dir instead of worktree? Fix if so
-        if (repositoryPath != null) {
-            viewModelScope.launch {
-                appViewModel.addNewTabFromPath("$repositoryPath/$path", true)
-            }
-        }
-    }
-
     fun clearDiff() {
         val diff = when (val state = diffResult.value) {
             is ViewDiffResult.DiffNotFound -> state.diffType
