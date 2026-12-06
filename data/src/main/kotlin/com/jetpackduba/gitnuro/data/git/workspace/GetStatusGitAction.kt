@@ -73,14 +73,21 @@ class GetStatusGitAction @Inject constructor(
             EntryType.STAGED -> status.changed
             EntryType.UNSTAGED -> status.modified
         }
-        val modified = updatedPaths.map {
-            StatusEntry(oldPath = it, newPath = it, StatusType.MODIFIED, entryType = entryType)
-        }
 
         val conflictingPaths = when (entryType) {
             EntryType.STAGED -> emptyList()
             EntryType.UNSTAGED -> status.conflicting
         }
+
+        val modified = updatedPaths
+            .filter {
+                // When rebasing, conflicting submodules also appear as modified files, resulting in a crash because of
+                // 2 entries with same path, only 1 should be shown
+                !conflictingPaths.contains(it)
+            }
+            .map {
+                StatusEntry(oldPath = it, newPath = it, StatusType.MODIFIED, entryType = entryType)
+            }
 
         val conflicting = conflictingPaths.map {
             StatusEntry(oldPath = it, newPath = it, StatusType.CONFLICTING, entryType = entryType)
