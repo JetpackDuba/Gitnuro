@@ -48,15 +48,23 @@ class GetStatusGitAction @Inject constructor(
         val untracked = status.untracked.map {
             StatusEntry(it, StatusType.ADDED, entryType = EntryType.UNSTAGED)
         }
-        val modified = status.modified.map {
-            StatusEntry(it, StatusType.MODIFIED, entryType = EntryType.UNSTAGED)
-        }
+
         val missing = status.missing.map {
             StatusEntry(it, StatusType.REMOVED, entryType = EntryType.UNSTAGED)
         }
         val conflicting = status.conflicting.map {
             StatusEntry(it, StatusType.CONFLICTING, entryType = EntryType.UNSTAGED)
         }
+
+        val modified = status.modified
+            .filter { path ->
+                // When rebasing, conflicting submodules also appear as modified files, resulting in a crash because of
+                // 2 entries with same path, only 1 should be shown
+                conflicting.none { it.filePath == path }
+            }
+            .map {
+                StatusEntry(it, StatusType.MODIFIED, entryType = EntryType.UNSTAGED)
+            }
 
         return flatListOf(
             untracked,
