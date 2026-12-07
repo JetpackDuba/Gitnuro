@@ -29,6 +29,7 @@ import com.jetpackduba.gitnuro.extensions.handMouseClickable
 import com.jetpackduba.gitnuro.keybindings.KeybindingOption
 import com.jetpackduba.gitnuro.keybindings.matchesBinding
 import com.jetpackduba.gitnuro.ui.*
+import com.jetpackduba.gitnuro.ui.dialogs.WorktreesDialog
 import com.jetpackduba.gitnuro.ui.components.BottomInfoBar
 import com.jetpackduba.gitnuro.ui.components.TripleVerticalSplitPanel
 import com.jetpackduba.gitnuro.ui.diff.DiffPane
@@ -52,6 +53,7 @@ fun RepositoryOpenPage(
 
     val focusRequester = remember { FocusRequester() }
     var showOpenPopup by remember { mutableStateOf(false) }
+    var showWorktrees by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -121,6 +123,7 @@ fun RepositoryOpenPage(
                         )
                         .fillMaxWidth(),
                     onCreateBranch = { onNavigate(Screen.BranchCreate(null)) },
+                    onWorktrees = { showWorktrees = true },
                     onStashWithMessage = { onNavigate(Screen.StashWithMessage) },
                     onOpenAnotherRepository = { onOpenAnotherRepository(it) },
                     onOpenAnotherRepositoryFromPicker = {
@@ -163,6 +166,14 @@ fun RepositoryOpenPage(
             newUpdate,
             onOpenUrlInBrowser = { repositoryOpenViewModel.openUrlInBrowser(it) },
             onShowAuthorInfoDialog = { onNavigate(Screen.Author) },
+        )
+    }
+
+    if (showWorktrees) {
+        WorktreesDialog(
+            viewModel = repositoryOpenViewModel,
+            onOpen = onOpenAnotherRepository,
+            onClose = { showWorktrees = false },
         )
     }
 

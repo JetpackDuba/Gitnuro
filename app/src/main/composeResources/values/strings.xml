@@ -399,4 +399,21 @@
     <!-- Base user password dialog -->
     <string name="user_password_dialog_label_username">Username</string>
     <string name="user_password_dialog_label_password">Password</string>
+    <string name="worktrees_title">Worktrees</string>
+    <string name="worktrees_manage">Open and manage worktrees</string>
+    <string name="worktrees_refresh">Refresh</string>
+    <string name="worktrees_current">Current worktree</string>
+    <string name="worktrees_main">Main worktree</string>
+    <string name="worktrees_locked">Locked: %1$s</string>
+    <string name="worktrees_prunable">Unavailable: %1$s</string>
+    <string name="worktrees_open">Open</string>
+    <string name="worktrees_remove">Remove</string>
+    <string name="worktrees_create">Create worktree</string>
+    <string name="worktrees_folder">Worktree folder</string>
+    <string name="worktrees_browse">Browse</string>
+    <string name="worktrees_branch">Branch name</string>
+    <string name="worktrees_new_branch">Create a new branch from the current commit</string>
+    <string name="worktrees_close">Close</string>
+    <string name="worktrees_cancel">Cancel</string>
+    <string name="worktrees_remove_confirm">Remove the worktree at %1$s? This deletes its folder. Git will refuse if it contains uncommitted or untracked files. The branch will be kept.</string>
 </resources>

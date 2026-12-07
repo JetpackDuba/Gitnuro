@@ -50,6 +50,7 @@ fun Menu(
     modifier: Modifier,
     viewModel: RepositoryOpenViewModel,
     onCreateBranch: () -> Unit,
+    onWorktrees: () -> Unit,
     onOpenAnotherRepository: (String) -> Unit,
     onOpenAnotherRepositoryFromPicker: () -> Unit,
     onStashWithMessage: () -> Unit,
@@ -81,6 +82,15 @@ fun Menu(
             tooltip = stringResource(Res.string.menu_open_tooltip),
             tooltipEnabled = !showOpenPopup,
             onClick = { onShowOpenPopupChange(true) },
+        )
+
+        MenuButton(
+            modifier = Modifier.padding(start = 4.dp),
+            title = stringResource(Res.string.worktrees_title),
+            icon = painterResource(Res.drawable.branch),
+            keybinding = null,
+            tooltip = stringResource(Res.string.worktrees_manage),
+            onClick = onWorktrees,
         )
 
         Spacer(modifier = Modifier.weight(1f))
