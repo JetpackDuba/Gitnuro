@@ -8,7 +8,7 @@
     <string name="generic_button_close">Tancar</string>
     <string name="generic_button_continue">Continuar</string>
     <string name="generic_save">Guardar</string>
-    <string name="generic_save_as_default">Guardar com a preull</string>
+    <string name="generic_save_as_default">Guardar com a predeterminat</string>
     <string name="generic_repository_url">URL del repositori</string>
     <string name="generic_directory">Directori</string>
     <string name="generic_search">Cerca</string>
