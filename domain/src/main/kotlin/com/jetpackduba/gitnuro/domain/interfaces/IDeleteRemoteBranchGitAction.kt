@@ -5,5 +5,5 @@ import com.jetpackduba.gitnuro.domain.errors.GitError
 import com.jetpackduba.gitnuro.domain.models.Branch
 
 interface IDeleteRemoteBranchGitAction {
-    suspend operator fun invoke(repositoryPath: String, ref: Branch): Either<Unit, GitError>
+    suspend operator fun invoke(repositoryPath: String, branches: List<Branch>): Either<Unit, GitError>
 }

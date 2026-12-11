@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.sp
 import com.jetpackduba.gitnuro.app.generated.resources.*
 import com.jetpackduba.gitnuro.domain.models.RebaseInteractiveState
 import com.jetpackduba.gitnuro.domain.models.RebaseLine
-import com.jetpackduba.gitnuro.domain.models.ui.SelectedItem
+import com.jetpackduba.gitnuro.domain.models.ui.SelectedItems
 import com.jetpackduba.gitnuro.domain.repositories.DataState
 import com.jetpackduba.gitnuro.extensions.backgroundIf
 import com.jetpackduba.gitnuro.repositoryopen.RepositoryOpenViewModel
@@ -32,13 +32,11 @@ import com.jetpackduba.gitnuro.ui.components.AdjustableOutlinedTextField
 import com.jetpackduba.gitnuro.ui.components.PrimaryButton
 import com.jetpackduba.gitnuro.ui.components.ScrollableLazyColumn
 import com.jetpackduba.gitnuro.ui.context_menu.ContextMenuElement
-import com.jetpackduba.gitnuro.ui.context_menu.DropDownMenu
 import com.jetpackduba.gitnuro.ui.context_menu.DropDownMenuText
 import com.jetpackduba.gitnuro.ui.drag_sorting.VerticalDraggableItem
 import com.jetpackduba.gitnuro.ui.drag_sorting.rememberVerticalDragDropState
 import com.jetpackduba.gitnuro.ui.drag_sorting.verticalDragContainer
 import com.jetpackduba.gitnuro.viewmodels.RebaseAction
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -46,7 +44,7 @@ fun RebaseInteractive(
     viewModel: RepositoryOpenViewModel,
     state: RebaseInteractiveState,
 ) {
-    val selectedItem = viewModel.selectedItem.collectAsState().value
+    val selectedItem = viewModel.selectedItems.collectAsState().value
 
     Box(
         modifier = Modifier
@@ -60,7 +58,7 @@ fun RebaseInteractive(
                 selectedItem,
                 onFocusLine = {
                     if (
-                        selectedItem !is SelectedItem.CommitItem ||
+                        selectedItem !is SelectedItems.Commits ||
                         !selectedItem.commit.hash.startsWith(it.commit)
                     ) {
                         viewModel.selectLine(it)
@@ -85,7 +83,7 @@ fun RebaseInteractive(
 fun RebaseStateLoaded(
     viewModel: RepositoryOpenViewModel,
     stepsList: List<RebaseLine>,
-    selectedItem: SelectedItem,
+    selectedItems: SelectedItems,
     onFocusLine: (RebaseLine) -> Unit,
     onCancel: () -> Unit,
     onMoveCommit: (from: Int, to: Int) -> Unit,
@@ -123,7 +121,7 @@ fun RebaseStateLoaded(
                 VerticalDraggableItem(state, index) {
                     RebaseCommit(
                         rebaseLine = rebaseTodoLine,
-                        isSelected = selectedItem is SelectedItem.CommitItem && selectedItem.commit.hash.startsWith(
+                        isSelected = selectedItems is SelectedItems.Commits && selectedItems.commit.hash.startsWith(
                             rebaseTodoLine.commit
                         ),
                         isFirst = stepsList.first() == rebaseTodoLine,

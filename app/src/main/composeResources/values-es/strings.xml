@@ -127,6 +127,8 @@
     <string name="branch_context_menu_delete_remote_branch">Eliminar rama remota</string>
     <string name="branch_context_menu_delete_branch">Eliminar rama</string>
     <string name="branch_context_menu_copy_branch_name">Copiar nombre de rama</string>
+    <string name="branch_context_menu_delete_multiple">Eliminar %1$s ramas</string>
+    <string name="branch_context_menu_delete_multiple_remote">Eliminar %1$s ramas remotas</string>
 
     <!-- Committed changes context menu -->
     <string name="committed_changes_context_menu_blame_file">Blame del fichero</string>

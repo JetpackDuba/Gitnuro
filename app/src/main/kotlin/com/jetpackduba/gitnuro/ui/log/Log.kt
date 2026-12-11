@@ -53,7 +53,7 @@ import com.jetpackduba.gitnuro.app.generated.resources.*
 import com.jetpackduba.gitnuro.common.printLog
 import com.jetpackduba.gitnuro.domain.BranchesConstants.LOCAL_PREFIX_LENGTH
 import com.jetpackduba.gitnuro.domain.models.*
-import com.jetpackduba.gitnuro.domain.models.ui.SelectedItem
+import com.jetpackduba.gitnuro.domain.models.ui.SelectedItems
 import com.jetpackduba.gitnuro.extensions.*
 import com.jetpackduba.gitnuro.keybindings.KeybindingOption
 import com.jetpackduba.gitnuro.keybindings.matchesBinding
@@ -110,7 +110,7 @@ private const val TAG = "LogView"
 fun Log(
     modifier: Modifier,
     viewModel: RepositoryOpenViewModel,
-    selectedItem: SelectedItem,
+    selectedItems: SelectedItems,
     repositoryState: RepositoryState,
     onCreateBranch: (Commit) -> Unit,
     onResetBranch: (Commit) -> Unit,
@@ -135,19 +135,19 @@ fun Log(
         }
     }
 
-    LaunchedEffect(selectedItem) {
+    LaunchedEffect(selectedItems) {
         if (
-            (selectedItem is SelectedItem.CommitBasedItem && selectedItem !is SelectedItem.CommitItem) ||
-            (selectedItem is SelectedItem.CommitItem && selectedItem.scrollToItem)
+            (selectedItems is SelectedItems.CommitBasedItems && selectedItems !is SelectedItems.Commits) ||
+            (selectedItems is SelectedItems.Commits && selectedItems.scrollToItem)
         ) {
-            scrollToCommit(logStatus.verticalScrollState, logStatus.commitList, selectedItem.commit)
+            scrollToCommit(logStatus.verticalScrollState, logStatus.commitList, selectedItems.commit)
         }
     }
 
     Box(modifier) {
         LogView(
             logState = logStatus,
-            selectedItem = selectedItem,
+            selectedItems = selectedItems,
             repositoryState = repositoryState,
             graphPadding = graphPadding,
             onRequestMoreLogItems = { firstVisibleItemIndex -> viewModel.loadMoreLogItems(firstVisibleItemIndex) },
@@ -179,7 +179,7 @@ fun Log(
 @Composable
 private fun LogView(
     logState: LogState,
-    selectedItem: SelectedItem,
+    selectedItems: SelectedItems,
     repositoryState: RepositoryState,
     graphPadding: Float,
     onRequestMoreLogItems: (Int) -> Unit,
@@ -218,8 +218,8 @@ private fun LogView(
             }
     }
 
-    val selectedCommit = if (selectedItem is SelectedItem.CommitBasedItem) {
-        selectedItem.commit
+    val selectedCommit = if (selectedItems is SelectedItems.CommitBasedItems) {
+        selectedItems.commit
     } else {
         null
     }
@@ -285,7 +285,7 @@ private fun LogView(
                 selectedCommit = selectedCommit,
                 logState = logState,
                 repositoryState = repositoryState,
-                selectedItem = selectedItem,
+                selectedItems = selectedItems,
                 commitList = commitList,
                 branches = logState.branches,
                 tags = logState.tags,
@@ -499,7 +499,7 @@ fun CommitsList(
     selectedCommit: Commit?,
     logState: LogState,
     repositoryState: RepositoryState,
-    selectedItem: SelectedItem,
+    selectedItems: SelectedItems,
     commitList: GraphCommits,
     branches: Map<String, List<Branch>>,
     tags: Map<String, List<Tag>>,
@@ -548,13 +548,13 @@ fun CommitsList(
                 ) {
                     UncommittedChangesGraphNode(
                         hasPreviousCommits = commitList.commits.isNotEmpty(),
-                        isSelected = selectedItem is SelectedItem.UncommittedChanges,
+                        isSelected = selectedItems is SelectedItems.UncommittedChanges,
                         modifier = Modifier.offset(-horizontalScrollState.value.dp)
                     )
 
                     UncommittedChangesLine(
                         graphWidth = graphWidth,
-                        isSelected = selectedItem == SelectedItem.UncommittedChanges,
+                        isSelected = selectedItems == SelectedItems.UncommittedChanges,
                         statusSummary = logState.statusSummary,
                         repositoryState = repositoryState,
                     )
@@ -1422,12 +1422,13 @@ fun BranchChip(
         branchContextMenuItems(
             branch = branch,
             currentBranch = currentBranch,
+            selectedBranches = emptyList(),
             isCurrentBranch = isCurrentBranch,
             isLocal = branch.isLocal,
             onCheckoutBranch = onCheckoutBranch,
             onMergeBranch = onMergeBranch,
-            onDeleteBranch = onDeleteBranch,
-            onDeleteRemoteBranch = onDeleteRemoteBranch,
+            onDeleteLocalBranch = { onDeleteBranch(branch) },
+            onDeleteRemoteBranch = { onDeleteRemoteBranch(branch) },
             onRebaseBranch = onRebaseBranch,
             onPushToRemoteBranch = onPushRemoteBranch,
             onPullFromRemoteBranch = onPullRemoteBranch,
@@ -1441,12 +1442,13 @@ fun BranchChip(
             branchContextMenuItems(
                 branch = trackingRemoteBranch,
                 currentBranch = currentBranch,
+                selectedBranches = emptyList(),
                 isCurrentBranch = isCurrentBranch,
                 isLocal = false,
                 onCheckoutBranch = onCheckoutBranch,
                 onMergeBranch = onMergeBranch,
-                onDeleteBranch = onDeleteBranch,
-                onDeleteRemoteBranch = onDeleteRemoteBranch,
+                onDeleteLocalBranch = {},
+                onDeleteRemoteBranch = { onDeleteRemoteBranch(trackingRemoteBranch) },
                 onRebaseBranch = onRebaseBranch,
                 onPushToRemoteBranch = onPushRemoteBranch,
                 onPullFromRemoteBranch = onPullRemoteBranch,

@@ -127,6 +127,8 @@
     <string name="branch_context_menu_delete_remote_branch">Eliminar branca remota</string>
     <string name="branch_context_menu_delete_branch">Eliminar branca</string>
     <string name="branch_context_menu_copy_branch_name">Copiar nom de la branca</string>
+    <string name="branch_context_menu_delete_multiple">Eliminar %1$s branques</string>
+    <string name="branch_context_menu_delete_multiple_remote">Eliminar %1$s branques remotes</string>
 
     <!-- Committed changes context menu -->
     <string name="committed_changes_context_menu_blame_file">Blame del fitxer</string>

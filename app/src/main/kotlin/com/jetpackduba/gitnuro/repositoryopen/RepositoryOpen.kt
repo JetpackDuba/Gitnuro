@@ -23,7 +23,7 @@ import com.jetpackduba.gitnuro.domain.models.Identity
 import com.jetpackduba.gitnuro.domain.models.PullType
 import com.jetpackduba.gitnuro.domain.models.RebaseInteractiveState
 import com.jetpackduba.gitnuro.domain.models.RepositoryState
-import com.jetpackduba.gitnuro.domain.models.ui.SelectedItem
+import com.jetpackduba.gitnuro.domain.models.ui.SelectedItems
 import com.jetpackduba.gitnuro.domain.repositories.CloseableView
 import com.jetpackduba.gitnuro.extensions.handMouseClickable
 import com.jetpackduba.gitnuro.keybindings.KeybindingOption
@@ -46,7 +46,7 @@ fun RepositoryOpenPage(
     onOpenAnotherRepository: (String) -> Unit,
 ) {
     val repositoryState by repositoryOpenViewModel.repositoryState.collectAsState()
-    val selectedItem by repositoryOpenViewModel.selectedItem.collectAsState()
+    val selectedItem by repositoryOpenViewModel.selectedItems.collectAsState()
     val blameState by repositoryOpenViewModel.blameState.collectAsState()
     val showHistory by repositoryOpenViewModel.showHistory.collectAsState()
 
@@ -138,7 +138,7 @@ fun RepositoryOpenPage(
 
                 RepoContent(
                     repositoryOpenViewModel = repositoryOpenViewModel,
-                    selectedItem = selectedItem,
+                    selectedItems = selectedItem,
                     repositoryState = repositoryState,
                     blameState = blameState,
                     showHistory = showHistory,
@@ -175,8 +175,8 @@ fun RepositoryOpenPage(
     }
 
     LaunchedEffect(repositoryOpenViewModel) {
-        repositoryOpenViewModel.navigateToDeleteBranchConfirmation.collectLatest { branch ->
-            onNavigate(Screen.DeleteBranchConfirmation(branch))
+        repositoryOpenViewModel.navigateToDeleteBranchConfirmation.collectLatest { branches ->
+            onNavigate(Screen.DeleteBranchConfirmation(branches))
         }
     }
 }
@@ -218,7 +218,7 @@ private fun RepositoryOpenBottomInfoBar(
 @Composable
 fun RepoContent(
     repositoryOpenViewModel: RepositoryOpenViewModel,
-    selectedItem: SelectedItem,
+    selectedItems: SelectedItems,
     repositoryState: RepositoryState,
     blameState: BlameState,
     showHistory: Boolean,
@@ -238,7 +238,7 @@ fun RepoContent(
     } else {
         MainContentView(
             viewModel = repositoryOpenViewModel,
-            selectedItem = selectedItem,
+            selectedItems = selectedItems,
             repositoryState = repositoryState,
             blameState = blameState,
             onNavigate = onNavigate,
@@ -249,7 +249,7 @@ fun RepoContent(
 @Composable
 fun MainContentView(
     viewModel: RepositoryOpenViewModel,
-    selectedItem: SelectedItem,
+    selectedItems: SelectedItems,
     repositoryState: RepositoryState,
     blameState: BlameState,
     onNavigate: (Screen) -> Unit,
@@ -315,7 +315,7 @@ fun MainContentView(
                                         .focusable(!showDiff)
                                         .weight(1f, true),
                                     viewModel = viewModel,
-                                    selectedItem = selectedItem,
+                                    selectedItems = selectedItems,
                                     repositoryState = repositoryState,
                                     // TODO Move nav outside of this? Applies to next lines
                                     onCreateBranch = { onNavigate(Screen.BranchCreate(it)) },

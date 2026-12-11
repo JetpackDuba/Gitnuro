@@ -22,20 +22,4 @@ class AddSelectedDiffUseCase @Inject constructor() {
 
         return newDiffSelected
     }
-
-    operator fun invoke(
-        diffSelected: DiffSelected?,
-        diffEntries: List<DiffType.UncommittedDiff>,
-        addToExisting: Boolean,
-        entryType: EntryType,
-    ): DiffSelected.UncommittedChanges {
-        val newDiffSelected =
-            if (addToExisting && diffSelected is DiffSelected.UncommittedChanges && diffSelected.entryType == entryType) {
-                diffSelected.copy(items = diffSelected.items.toMutableSetAndAddAll(diffEntries))
-            } else {
-                DiffSelected.UncommittedChanges(entryType, diffEntries.toSet())
-            }
-
-        return newDiffSelected
-    }
 }

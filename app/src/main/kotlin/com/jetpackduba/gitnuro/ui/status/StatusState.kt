@@ -4,7 +4,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.input.TextFieldValue
 import com.jetpackduba.gitnuro.common.flows.combine
-import com.jetpackduba.gitnuro.common.printLog
 import com.jetpackduba.gitnuro.domain.extensions.lowercaseContains
 import com.jetpackduba.gitnuro.domain.models.*
 import com.jetpackduba.gitnuro.ui.UiDataState
@@ -14,13 +13,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 private const val TAG = "StatusState"
-
-sealed interface SelectionType<T> {
-    data class SetSingleEntry<T>(val entry: T) : SelectionType<T>
-    data class AppendSingleEntry<T>(val entry: T) : SelectionType<T>
-    data class RemoveSingleEntry<T>(val entry: T) : SelectionType<T>
-    data class AddMultipleEntries<T>(val entries: List<T>) : SelectionType<T>
-}
 
 
 @Immutable

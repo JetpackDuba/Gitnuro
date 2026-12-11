@@ -4,17 +4,17 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.jetpackduba.gitnuro.collectLatestInCoroutineScope
-import com.jetpackduba.gitnuro.common.OS
-import com.jetpackduba.gitnuro.common.currentOs
 import com.jetpackduba.gitnuro.common.extensions.nullIf
 import com.jetpackduba.gitnuro.domain.errors.Either
 import com.jetpackduba.gitnuro.domain.models.*
+import com.jetpackduba.gitnuro.domain.models.StatusEntry
 import com.jetpackduba.gitnuro.domain.repositories.CloseableView
 import com.jetpackduba.gitnuro.domain.repositories.RepositoryDataRepository
 import com.jetpackduba.gitnuro.domain.repositories.dataOrNull
 import com.jetpackduba.gitnuro.domain.services.GlobalSettingsService
 import com.jetpackduba.gitnuro.domain.usecases.*
 import com.jetpackduba.gitnuro.extensions.stateIn
+import com.jetpackduba.gitnuro.lists.getEntriesToSelect
 import com.jetpackduba.gitnuro.ui.CommitAuthorRequestHolder
 import com.jetpackduba.gitnuro.ui.status.*
 import com.jetpackduba.gitnuro.ui.toUiDataState
@@ -24,8 +24,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import kotlin.math.max
-import kotlin.math.min
+import kotlin.collections.toSet
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val PERSIST_MESSAGE_DELAY_IN_MS = 1_000L
@@ -407,109 +406,26 @@ class StatusViewModelExtender @AssistedInject constructor(
             isCtrlPressed = isCtrlPressed,
             isMetaPressed = isMetaPressed,
             isShiftPressed = isShiftPressed,
-            diffEntries = diffEntries,
-            selectedEntries = selectedEntries,
-            entry = entry,
+            listItems = diffEntries.filterIsInstance<TreeItem.File<StatusEntry>>().map { it.data },
+            selectedItems = selectedEntries.map { it.statusEntry },
+            newSelectedItem = entry,
         )
 
-        when (selectionType) {
-            is SelectionType.AddMultipleEntries -> this.selectEntries(
-                entry.entryType,
-                selectionType.entries,
-                addToExisting = true
-            )
-
-            is SelectionType.AppendSingleEntry -> this.selectEntries(
-                entry.entryType,
-                listOf(selectionType.entry),
-                addToExisting = true,
-            )
-
-            is SelectionType.RemoveSingleEntry -> this.onRemoveEntriesFromSelection(
-                setOf(DiffType.UncommittedDiff(selectionType.entry, entry.entryType)),
-                entry.entryType,
-            )
-
-            is SelectionType.SetSingleEntry -> this.selectEntries(
-                entry.entryType,
-                listOf(selectionType.entry),
-                addToExisting = false,
-            )
-        }
-    }
-
-    private fun getEntriesToSelect(
-        isCtrlPressed: Boolean,
-        isMetaPressed: Boolean,
-        isShiftPressed: Boolean,
-        diffEntries: List<TreeItem<StatusEntry>>,
-        selectedEntries: List<DiffType.UncommittedDiff>,
-        entry: StatusEntry,
-    ): SelectionType<StatusEntry> {
-        return when {
-            isShiftPressed -> {
-                val entries =
-                    getEntriesInBetween(
-                        diffEntries,
-                        selectedEntries,
-                        entry,
-                    )
-
-                SelectionType.AddMultipleEntries(entries)
-            }
-
-            currentOs == OS.MAC && isMetaPressed || isCtrlPressed -> {
-                val isAlreadyPresent = selectedEntries.any { it.statusEntry == entry }
-
-                if (isAlreadyPresent) {
-                    SelectionType.RemoveSingleEntry(entry)
-                } else {
-                    SelectionType.AppendSingleEntry(entry)
-                }
-            }
-
-            else -> SelectionType.SetSingleEntry(entry)
-        }
-    }
-
-    private fun getEntriesInBetween(
-        diffEntries: List<TreeItem<StatusEntry>>,
-        selectedEntries: List<DiffType>,
-        entry: StatusEntry,
-    ): List<StatusEntry> {
-        val entries = diffEntries
-            .filterIsInstance<TreeItem.File<StatusEntry>>()
-            .map { it.data }
-
-        val last = selectedEntries.lastOrNull()
-
-        return if (last == null) {
-            listOf(entry)
-        } else {
-            // Should always be uncommitted diff at this point
-            val statusEntry = (last as DiffType.UncommittedDiff).statusEntry
-            val lastItemIndex = entries.indexOf(statusEntry)
-            val selectedItemIndex = entries.indexOf(entry)
-
-            val entriesToSelect =
-                entries.subList(min(lastItemIndex, selectedItemIndex), max(lastItemIndex, selectedItemIndex) + 1)
-
-            entriesToSelect
-        }
-    }
-
-    private fun selectEntries(entryType: EntryType, entries: List<StatusEntry>, addToExisting: Boolean) {
-        val newValue = addSelectedDiffUseCase(
-            diffSelected.value,
-            entries.map {
-                DiffType.UncommittedDiff(
-                    statusEntry = it,
-                    entryType = entryType,
-                )
-            },
-            addToExisting,
-            entryType,
+        selectEntries(
+            entry.entryType,
+            selectionType,
         )
+    }
+
+    private fun selectEntries(entryType: EntryType, entries: List<StatusEntry>) {
+        val diffTypeEntries = entries.map {
+            DiffType.UncommittedDiff(
+                statusEntry = it,
+                entryType = entryType,
+            )
+        }
+
+        val newValue = DiffSelected.UncommittedChanges(entryType, diffTypeEntries.toSet())
 
         onDiffSelected(newValue)
     }
@@ -630,11 +546,16 @@ class StatusViewModelExtender @AssistedInject constructor(
         if (doCommitResult is Either.Ok) {
             updateCommitMessage(TextFieldValue(""))
             isAmend.value = false
-            
+
             val diffSelected = diffSelected.value
 
             if (diffSelected is DiffSelected.UncommittedChanges && diffSelected.entryType == EntryType.STAGED) {
-                this@StatusViewModelExtender.onDiffSelected(DiffSelected.UncommittedChanges(EntryType.STAGED, emptySet()))
+                this@StatusViewModelExtender.onDiffSelected(
+                    DiffSelected.UncommittedChanges(
+                        EntryType.STAGED,
+                        emptySet()
+                    )
+                )
             }
         } else {
             // If committing failed and the message was going to be persisted before the commit, restart the

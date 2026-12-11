@@ -127,6 +127,8 @@
     <string name="branch_context_menu_delete_remote_branch">Delete remote branch</string>
     <string name="branch_context_menu_delete_branch">Delete branch</string>
     <string name="branch_context_menu_copy_branch_name">Copy branch name</string>
+    <string name="branch_context_menu_delete_multiple">Delete %1$s branches</string>
+    <string name="branch_context_menu_delete_multiple_remote">Delete %1$s remote branches</string>
 
     <!-- Committed changes context menu -->
     <string name="committed_changes_context_menu_blame_file">Blame file</string>

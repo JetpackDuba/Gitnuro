@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +21,7 @@ import com.jetpackduba.gitnuro.app.generated.resources.delete_branch_confirmatio
 import com.jetpackduba.gitnuro.app.generated.resources.delete_branch_confirmation_dialog_subtitle
 import com.jetpackduba.gitnuro.app.generated.resources.delete_branch_confirmation_dialog_title
 import com.jetpackduba.gitnuro.domain.models.Branch
+import com.jetpackduba.gitnuro.ui.components.ScrollableLazyColumn
 import com.jetpackduba.gitnuro.ui.dialogs.base.IconBasedDialog
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -42,10 +42,10 @@ fun DeleteBranchConfirmationDialog(
     onDismiss: () -> Unit,
 ) {
     DeleteBranchConfirmationDialogView(
-        branches = listOf(viewModel.targetBranch),
+        branches = viewModel.targetBranches,
         onDismiss = onDismiss,
         onDelete = {
-            viewModel.deleteBranch()
+            viewModel.deleteBranches()
             onDismiss()
         }
     )
@@ -71,7 +71,7 @@ private fun DeleteBranchConfirmationDialogView(
         actionsFocusRequester = null,
         afterActionsFocusRequester = null,
         content = {
-            LazyColumn(
+            ScrollableLazyColumn(
                 modifier = Modifier
                     .size(width = 320.dp, height = 144.dp)
                     .clip(RoundedCornerShape(8.dp))

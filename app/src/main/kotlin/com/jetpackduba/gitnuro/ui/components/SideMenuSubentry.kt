@@ -46,8 +46,8 @@ fun SideMenuSubentry(
                 else
                     this
             }
-            .padding(start = extraPadding)
-            .backgroundIf(isSelected, MaterialTheme.colors.backgroundSelected),
+            .backgroundIf(isSelected, MaterialTheme.colors.backgroundSelected)
+            .padding(start = extraPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(

@@ -399,7 +399,7 @@ fun AppTab(
                             metadata = dialogsMetadata
                         ) { entry ->
                             val viewModel = tabViewModel(entry) {
-                                it.deleteBranchConfirmationViewModelFactory().create(entry.branch)
+                                it.deleteBranchConfirmationViewModelFactory().create(entry.branches)
                             }
                             DeleteBranchConfirmationDialog(
                                 viewModel = viewModel,

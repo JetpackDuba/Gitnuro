@@ -11,7 +11,7 @@ import com.jetpackduba.gitnuro.domain.extensions.filePath
 import com.jetpackduba.gitnuro.domain.extensions.lowercaseContains
 import com.jetpackduba.gitnuro.domain.models.DiffSelected
 import com.jetpackduba.gitnuro.domain.models.DiffType
-import com.jetpackduba.gitnuro.domain.models.ui.SelectedItem
+import com.jetpackduba.gitnuro.domain.models.ui.SelectedItems
 import com.jetpackduba.gitnuro.domain.repositories.CloseableView
 import com.jetpackduba.gitnuro.domain.usecases.GetCommitDiffEntriesUseCase
 import com.jetpackduba.gitnuro.extensions.stateIn
@@ -31,7 +31,7 @@ class CommitChangesViewModelExtender @AssistedInject constructor(
     private val getCommitDiffEntriesUseCase: GetCommitDiffEntriesUseCase,
     @Assisted private val viewModelScope: CoroutineScope,
     @Assisted private val showAsTree: StateFlow<Boolean>,
-    @Assisted private val selectedItem: StateFlow<SelectedItem>,
+    @Assisted private val selectedItems: StateFlow<SelectedItems>,
     @Assisted private val diffSelected: StateFlow<DiffSelected?>,
     @Assisted private val onDiffSelected: (DiffSelected) -> Unit,
     @Assisted private val onAlternateShowAsTree: () -> Unit,
@@ -44,7 +44,7 @@ class CommitChangesViewModelExtender @AssistedInject constructor(
         fun create(
             viewModelScope: CoroutineScope,
             showAsTree: StateFlow<Boolean>,
-            selectedItem: StateFlow<SelectedItem>,
+            selectedItems: StateFlow<SelectedItems>,
             diffSelected: StateFlow<DiffSelected?>,
             onDiffSelected: (DiffSelected) -> Unit,
             onAlternateShowAsTree: () -> Unit,
@@ -65,7 +65,7 @@ class CommitChangesViewModelExtender @AssistedInject constructor(
     private val lastLoadedCommitsChanges = MutableStateFlow<List<DiffEntry>>(emptyList())
 
     val commitChangesState = combine(
-        selectedItem,
+        selectedItems,
         showAsTree,
         commitChangesTreeContractedDirectories,
     ) { item, showAsTree, treeContractedDirectories ->
@@ -98,11 +98,11 @@ class CommitChangesViewModelExtender @AssistedInject constructor(
         .stateIn(null as CommitChangesState?)
 
     private fun loadCommitChangesFlow(
-        item: SelectedItem,
+        item: SelectedItems,
         showAsTree: Boolean,
         treeContractedDirectories: List<String>
     ) = channelFlow {
-        if (item is SelectedItem.CommitBasedItem) {
+        if (item is SelectedItems.CommitBasedItems) {
             send(
                 CommitChangesState(
                     isLoading = false,

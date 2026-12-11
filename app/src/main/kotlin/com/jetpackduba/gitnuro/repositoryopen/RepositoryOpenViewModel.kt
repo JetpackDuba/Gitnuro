@@ -17,11 +17,13 @@ import com.jetpackduba.gitnuro.domain.errors.okOrNull
 import com.jetpackduba.gitnuro.domain.exceptions.InvalidMessageException
 import com.jetpackduba.gitnuro.domain.extensions.*
 import com.jetpackduba.gitnuro.domain.models.*
-import com.jetpackduba.gitnuro.domain.models.ui.SelectedItem
+import com.jetpackduba.gitnuro.domain.models.ui.CommitBasedElement
+import com.jetpackduba.gitnuro.domain.models.ui.SelectedItems
 import com.jetpackduba.gitnuro.domain.repositories.*
 import com.jetpackduba.gitnuro.domain.services.GlobalSettingsService
 import com.jetpackduba.gitnuro.domain.usecases.*
 import com.jetpackduba.gitnuro.extensions.stateIn
+import com.jetpackduba.gitnuro.lists.getEntriesToSelect
 import com.jetpackduba.gitnuro.system.OpenFilePickerUseCase
 import com.jetpackduba.gitnuro.system.OpenUrlInBrowserUseCase
 import com.jetpackduba.gitnuro.system.PickerType
@@ -92,9 +94,9 @@ class RepositoryOpenViewModel @Inject constructor(
     private val fetchRemotesUseCase: FetchRemotesUseCase,
     private val deleteRemoteInfoUseCase: DeleteRemoteInfoUseCase,
     private val checkoutCommitUseCase: CheckoutCommitUseCase,
-    private val deleteBranchUseCase: DeleteBranchUseCase,
+    private val deleteBranchesUseCase: DeleteBranchesUseCase,
     private val rebaseBranchUseCase: RebaseBranchUseCase,
-    private val deleteRemoteBranchUseCase: DeleteRemoteBranchUseCase,
+    private val deleteRemoteBranchesUseCase: DeleteRemoteBranchesUseCase,
     private val deleteSubmoduleUseCase: DeleteSubmoduleUseCase,
     private val mergeBranchUseCase: MergeBranchUseCase,
     private val checkoutBranchUseCase: CheckoutBranchUseCase,
@@ -187,8 +189,8 @@ class RepositoryOpenViewModel @Inject constructor(
     val filter: StateFlow<String>
         field = MutableStateFlow("")
 
-    val selectedItem: StateFlow<SelectedItem>
-        field = MutableStateFlow<SelectedItem>(SelectedItem.UncommittedChanges)
+    val selectedItems: StateFlow<SelectedItems>
+        field = MutableStateFlow<SelectedItems>(SelectedItems.UncommittedChanges)
 
     val isExpandedBranches: StateFlow<Boolean>
         field = MutableStateFlow<Boolean>(true)
@@ -208,8 +210,8 @@ class RepositoryOpenViewModel @Inject constructor(
     val requestTabFocusFlow: SharedFlow<Unit>
         field = MutableSharedFlow<Unit>()
 
-    val navigateToDeleteBranchConfirmation: SharedFlow<Branch>
-        field = MutableSharedFlow<Branch>()
+    val navigateToDeleteBranchConfirmation: SharedFlow<List<Branch>>
+        field = MutableSharedFlow<List<Branch>>()
 
     val diffSelected: StateFlow<DiffSelected?>
         field = MutableStateFlow<DiffSelected?>(null)
@@ -408,7 +410,7 @@ class RepositoryOpenViewModel @Inject constructor(
     private val commitChangesViewModelExtender = commitChangesViewModelExtenderFactory.create(
         viewModelScope,
         showAsTree,
-        selectedItem,
+        selectedItems,
         diffSelected,
         onDiffSelected = {
             diffSelected.value = it
@@ -511,12 +513,89 @@ class RepositoryOpenViewModel @Inject constructor(
         }
     }
 
-    fun selectBranch(branch: Branch) = viewModelScope.launch {
-        val commit = getCommitFromHashUseCase(branch.hash).okOrNull()
+    fun selectLocalBranch(
+        allBranches: List<Branch>,
+        branchToSelect: Branch,
+        isShiftPressed: Boolean,
+        isCtrlPressed: Boolean,
+        isMetaPressed: Boolean,
+    ) = viewModelScope.launch {
 
-        if (commit != null) {
-            selectedItem.value = SelectedItem.BranchItem(branch, commit)
-        }
+        val currentlySelectedItem = selectedItems.value
+
+        val currentlySelectedBranches = (currentlySelectedItem as? SelectedItems.Branches.Local)?.data.orEmpty()
+        val data = getBranchesToSelect(
+            currentlySelectedBranches,
+            allBranches,
+            branchToSelect,
+            isCtrlPressed,
+            isShiftPressed,
+            isMetaPressed
+        )
+
+        selectedItems.value = SelectedItems.Branches.Local(data)
+    }
+
+    fun selectRemoteBranch(
+        allBranches: List<Branch>,
+        branchToSelect: Branch,
+        isShiftPressed: Boolean,
+        isCtrlPressed: Boolean,
+        isMetaPressed: Boolean,
+    ) = viewModelScope.launch {
+
+        val currentlySelectedItem = selectedItems.value
+
+        val currentlySelectedBranches =
+            (currentlySelectedItem as? SelectedItems.Branches.Remote)?.data.orEmpty()
+        val data =
+            getBranchesToSelect(
+                currentlySelectedBranches,
+                allBranches,
+                branchToSelect,
+                isCtrlPressed,
+                isShiftPressed,
+                isMetaPressed
+            )
+
+        selectedItems.value = SelectedItems.Branches.Remote(data)
+    }
+
+    private suspend fun getBranchesToSelect(
+        currentlySelectedBranches: Map<String, CommitBasedElement.BranchElement>,
+        allBranches: List<Branch>,
+        branchToSelect: Branch,
+        isCtrlPressed: Boolean,
+        isShiftPressed: Boolean,
+        isMetaPressed: Boolean
+    ): LinkedHashMap<String, CommitBasedElement.BranchElement> {
+        val items = currentlySelectedBranches.map { it.value.data }
+
+        val entries = getEntriesToSelect(
+            listItems = allBranches,
+            selectedItems = items,
+            newSelectedItem = branchToSelect,
+            isCtrlPressed = isCtrlPressed,
+            isShiftPressed = isShiftPressed,
+            isMetaPressed = isMetaPressed,
+        )
+
+        val data = entries.mapNotNull { branch ->
+            val previouslyLoadedCommit = currentlySelectedBranches[branch.name]
+            val commit = previouslyLoadedCommit?.commit ?: getCommitFromHashUseCase(branchToSelect.hash).okOrNull()
+            ?: return@mapNotNull null
+
+            CommitBasedElement.BranchElement(branch, commit)
+        }.associateByTo(LinkedHashMap()) { it.data.name }
+        return data
+    }
+
+    private fun setMultiselection(items: List<SelectedItems.CommitBasedItems>) {
+//        if (items.isEmpty()) {
+//            selectedItem.value = SelectedItem.None
+//        } else {
+//            selectedItem.value = SelectedItem.MultiSelection(items)
+//        }
     }
 
     fun deleteRemote(remoteInfo: RemoteInfo) = deleteRemoteInfoUseCase(remoteInfo)
@@ -529,7 +608,7 @@ class RepositoryOpenViewModel @Inject constructor(
         val commit = getCommitFromHashUseCase(tag.commitHash).okOrNull()
 
         if (commit != null) {
-            selectedItem.value = SelectedItem.TagItem(tag, commit)
+            selectedItems.value = SelectedItems.Tags(tag, commit)
         }
     }
 
@@ -562,38 +641,53 @@ class RepositoryOpenViewModel @Inject constructor(
         }
     }
 
-    fun deleteLocalBranch(branch: Branch) {
-        deleteBranch(branch) { deleteBranchUseCase(branch) }
+    fun deleteLocalBranch(branches: List<Branch>) {
+        deleteBranch(branches) { deleteBranchesUseCase(listOf(it)) }
     }
 
-    fun deleteRemoteBranch(branch: Branch) {
-        deleteBranch(branch) { deleteRemoteBranchUseCase(branch) }
+    fun deleteRemoteBranch(branches: List<Branch>) {
+        deleteBranch(branches) { deleteRemoteBranchesUseCase(listOf(it)) }
     }
 
-    private fun deleteBranch(branch: Branch, deleteAction: (Branch) -> Unit) {
+    private fun deleteBranch(branches: List<Branch>, deleteAction: (Branch) -> Unit) {
+        val currentBranch = currentBranch.value.data
+
+        val branchesToDelete = branches.mapNotNull { branch ->
+            if (branch.name == currentBranch?.name) {
+                null
+            } else {
+                branch
+            }
+        }
+
         viewModelScope.launch {
-            val requestDelete = appSettings.requestDeleteBranch.firstOrNull() ?: return@launch
+            if (branchesToDelete.count() > 1) {
+                navigateToDeleteBranchConfirmation.emit(branchesToDelete)
+            } else if (branchesToDelete.count() == 1) {
+                val branch = branchesToDelete.first()
+                val requestDelete = appSettings.requestDeleteBranch.firstOrNull() ?: return@launch
 
-            when (requestDelete) {
-                RequestDeleteBranch.ALWAYS -> navigateToDeleteBranchConfirmation.emit(branch)
-                RequestDeleteBranch.UNMERGED -> {
-                    val isMerged = isBranchMergedUseCase(branch)
+                when (requestDelete) {
+                    RequestDeleteBranch.ALWAYS -> navigateToDeleteBranchConfirmation.emit(listOf(branch))
+                    RequestDeleteBranch.UNMERGED -> {
+                        val isMerged = isBranchMergedUseCase(branch)
 
-                    if (isMerged is Either.Err) {
-                        printError(
-                            TAG,
-                            "Failed to check if branch has been merged, falling back to requiring confirmation"
-                        )
+                        if (isMerged is Either.Err) {
+                            printError(
+                                TAG,
+                                "Failed to check if branch has been merged, falling back to requiring confirmation"
+                            )
+                        }
+
+                        if (isMerged.okOrNull() == true) {
+                            deleteAction(branch)
+                        } else {
+                            navigateToDeleteBranchConfirmation.emit(branchesToDelete)
+                        }
                     }
 
-                    if (isMerged.okOrNull() == true) {
-                        deleteAction(branch)
-                    } else {
-                        navigateToDeleteBranchConfirmation.emit(branch)
-                    }
+                    RequestDeleteBranch.NEVER -> deleteAction(branch)
                 }
-
-                RequestDeleteBranch.NEVER -> deleteAction(branch)
             }
         }
     }
@@ -768,7 +862,7 @@ class RepositoryOpenViewModel @Inject constructor(
     private var lastIndexUsedToLoadData = 0
     private val loadItemsMutex = Mutex()
 
-    val scrollToUncommittedChanges: Flow<SelectedItem.UncommittedChanges> = emptyFlow() /*tabState.taskEvent
+    val scrollToUncommittedChanges: Flow<SelectedItems.UncommittedChanges> = emptyFlow() /*tabState.taskEvent
         .filterIsInstance<TaskEvent.ScrollToGraphItem>()
         .map { it.selectedItem }
         .filterIsInstance()*/
@@ -793,8 +887,8 @@ class RepositoryOpenViewModel @Inject constructor(
             is LogAction.CheckoutTag -> checkoutTag(action.tag)
             is LogAction.CherryPickCommit -> cherryPickCommit(action.commit)
             is LogAction.CommitSelected -> selectCommit(action.commit, action.isStash)
-            is LogAction.DeleteBranch -> deleteLocalBranch(action.branch)
-            is LogAction.DeleteRemoteBranch -> deleteRemoteBranch(action.branch)
+            is LogAction.DeleteBranch -> deleteLocalBranch(listOf(action.branch))
+            is LogAction.DeleteRemoteBranch -> deleteRemoteBranch(listOf(action.branch))
             is LogAction.DeleteStash -> deleteStash(action.commit)
             is LogAction.DeleteTag -> deleteTag(action.tag)
             is LogAction.Merge -> mergeBranch(action.branch)
@@ -816,7 +910,7 @@ class RepositoryOpenViewModel @Inject constructor(
     private fun revertCommit(commit: Commit) = revertCommitUseCase(commit)
 
     fun selectUncommittedChanges(forceAmend: Boolean = false) = viewModelScope.launch {
-        selectedItem.value = SelectedItem.UncommittedChanges
+        selectedItems.value = SelectedItems.UncommittedChanges
 
         val searchValue = logSearchFilterResults.value
         if (searchValue is LogSearch.SearchResults) {
@@ -840,7 +934,7 @@ class RepositoryOpenViewModel @Inject constructor(
     }
 
     fun selectCommit(commit: Commit, isStash: Boolean, scrollToItem: Boolean = false) = viewModelScope.launch {
-        selectedItem.value = SelectedItem.CommitItem(commit, isStash = isStash, scrollToItem = scrollToItem)
+        selectedItems.value = SelectedItems.Commits(commit, isStash = isStash, scrollToItem = scrollToItem)
 
         val searchValue = logSearchFilterResults.value
         if (searchValue is LogSearch.SearchResults) {
@@ -1243,7 +1337,7 @@ class RepositoryOpenViewModel @Inject constructor(
         val fullCommit = getCommitFromRebaseLineUseCase(line.commit, line.fullMessage).okOrNull()
 
         if (fullCommit != null) {
-            selectedItem.value = SelectedItem.CommitItem(fullCommit, isStash = false, scrollToItem = false)
+            selectedItems.value = SelectedItems.Commits(fullCommit, isStash = false, scrollToItem = false)
         }
     }
 

@@ -15,14 +15,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isMetaPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jetpackduba.gitnuro.LocalTabFocusRequester
 import com.jetpackduba.gitnuro.Screen
 import com.jetpackduba.gitnuro.app.generated.resources.*
 import com.jetpackduba.gitnuro.domain.models.*
-import com.jetpackduba.gitnuro.domain.models.ui.SelectedItem
+import com.jetpackduba.gitnuro.domain.models.ui.SelectedItems
 import com.jetpackduba.gitnuro.extensions.handOnHover
 import com.jetpackduba.gitnuro.extensions.setClipboardText
 import com.jetpackduba.gitnuro.repositoryopen.RepositoryOpenViewModel
@@ -44,7 +48,7 @@ fun SidePanel(
     onNavigate: (Screen) -> Unit,
 ) {
     val filter by viewModel.filter.collectAsState()
-    val selectedItem by viewModel.selectedItem.collectAsState()
+    val selectedItems by viewModel.selectedItems.collectAsState()
 
     val branchesState by viewModel.branchesState.collectAsState()
     val remotesState by viewModel.remoteState.collectAsState()
@@ -54,6 +58,11 @@ fun SidePanel(
 
     val searchFocusRequester = remember { FocusRequester() }
     val tabFocusRequester = LocalTabFocusRequester.current
+    val keyboardModifiers = LocalWindowInfo.current.keyboardModifiers
+
+    val isCtrlPressed = keyboardModifiers.isCtrlPressed
+    val isMetaPressed = keyboardModifiers.isMetaPressed
+    val isShiftPressed = keyboardModifiers.isShiftPressed
 
     Column {
         FilterTextField(
@@ -80,27 +89,34 @@ fun SidePanel(
         ) {
             localBranches(
                 branchesState = branchesState,
-                selectedItem = selectedItem,
+                selectedItems = selectedItems,
                 viewModel = viewModel,
+                isShiftPressed = isShiftPressed,
+                isCtrlPressed = isCtrlPressed,
+                isMetaPressed = isMetaPressed,
                 onChangeDefaultUpstreamBranch = { onNavigate(Screen.BranchChangeUpstream(it)) },
                 onRenameBranch = { onNavigate(Screen.BranchRename(it)) },
             )
 
             remotes(
                 remotesState = remotesState,
+                selectedItems = selectedItems,
                 viewModel = viewModel,
+                isShiftPressed = isShiftPressed,
+                isCtrlPressed = isCtrlPressed,
+                isMetaPressed = isMetaPressed,
                 onShowAddEditRemoteDialog = { onNavigate(Screen.AddEditRemote(it)) },
             )
 
             tags(
                 tagsState = tagsState,
-                selectedItem = selectedItem,
+                selectedItems = selectedItems,
                 viewModel = viewModel,
             )
 
             stashes(
                 stashesState = stashesState,
-                selectedItem = selectedItem,
+                selectedItems = selectedItems,
                 onExpandStashes = { viewModel.onExpandStashes() },
                 onSelectStash = { viewModel.selectStash(it) },
                 onApplyStash = { viewModel.applyStash(it) },
@@ -163,7 +179,10 @@ fun FilterTextField(
 @OptIn(ExperimentalComposeUiApi::class)
 fun LazyListScope.localBranches(
     branchesState: BranchesState,
-    selectedItem: SelectedItem,
+    selectedItems: SelectedItems,
+    isShiftPressed: Boolean,
+    isCtrlPressed: Boolean,
+    isMetaPressed: Boolean,
     viewModel: RepositoryOpenViewModel,
     onChangeDefaultUpstreamBranch: (Branch) -> Unit,
     onRenameBranch: (Branch) -> Unit,
@@ -191,12 +210,21 @@ fun LazyListScope.localBranches(
         items(branches, key = { it.name }) { branch ->
             val scope = rememberCoroutineScope()
             val clipboard = LocalClipboard.current
-
+            val selectedBranches = (selectedItems as? SelectedItems.Branches.Local)?.data.orEmpty()
             Branch(
                 branch = branch,
-                isSelectedItem = selectedItem is SelectedItem.BranchItem && selectedItem.branch == branch,
+                isSelectedItem =  selectedBranches.containsKey(branch.name),
+                selectedBranches = selectedBranches.map { it.value.data },
                 currentBranch = currentBranch,
-                onBranchClicked = { viewModel.selectBranch(branch) },
+                onBranchClicked = {
+                    viewModel.selectLocalBranch(
+                        allBranches = branches,
+                        branchToSelect = branch,
+                        isShiftPressed = isShiftPressed,
+                        isCtrlPressed = isCtrlPressed,
+                        isMetaPressed = isMetaPressed,
+                    )
+                },
                 onBranchDoubleClicked = { viewModel.checkoutBranch(branch) },
                 onCheckoutBranch = { viewModel.checkoutBranch(it) },
                 onMergeBranch = { viewModel.mergeBranch(it) },
@@ -216,7 +244,11 @@ fun LazyListScope.localBranches(
 
 fun LazyListScope.remotes(
     remotesState: RemotesState,
+    selectedItems: SelectedItems,
     viewModel: RepositoryOpenViewModel,
+    isShiftPressed: Boolean,
+    isCtrlPressed: Boolean,
+    isMetaPressed: Boolean,
     onShowAddEditRemoteDialog: (Remote?) -> Unit,
 ) {
     val isExpanded = remotesState.isExpanded
@@ -268,10 +300,22 @@ fun LazyListScope.remotes(
                 items(remote.remoteInfo.branchesList) { remoteBranch ->
                     val scope = rememberCoroutineScope()
                     val clipboard = LocalClipboard.current
+                    val selectedBranches = (selectedItems as? SelectedItems.Branches.Remote)?.data.orEmpty()
+
                     RemoteBranches(
                         remoteBranch = remoteBranch,
-                        currentBranch = remotesState.currentBranch,
-                        onBranchClicked = { viewModel.selectBranch(remoteBranch) },
+                        isSelected = selectedBranches.containsKey(remoteBranch.name),
+                        selectedBranches = selectedBranches.map { it.value.data },
+                        onBranchClicked = {
+                            val allRemoteBranches = remotes.flatMap { it.remoteInfo.branchesList }
+                            viewModel.selectRemoteBranch(
+                                allRemoteBranches,
+                                remoteBranch,
+                                isShiftPressed = isShiftPressed,
+                                isCtrlPressed = isCtrlPressed,
+                                isMetaPressed = isMetaPressed,
+                            )
+                        },
                         onCheckoutBranch = { viewModel.checkoutRemoteBranch(it) },
                         onDeleteBranch = { viewModel.deleteRemoteBranch(it) },
                         onPushRemoteBranch = { viewModel.pushToRemoteBranch(it) },
@@ -294,7 +338,7 @@ fun LazyListScope.remotes(
 fun LazyListScope.tags(
     tagsState: TagsState,
     viewModel: RepositoryOpenViewModel,
-    selectedItem: SelectedItem,
+    selectedItems: SelectedItems,
 ) {
     val isExpanded = tagsState.isExpanded
     val tags = tagsState.tags
@@ -318,7 +362,7 @@ fun LazyListScope.tags(
         items(tags, key = { it.name }) { tag ->
             Tag(
                 tag,
-                isSelected = selectedItem is SelectedItem.TagItem && selectedItem.tag == tag,
+                isSelected = selectedItems is SelectedItems.Tags && selectedItems.tag == tag,
                 onTagClicked = { viewModel.selectTag(tag) },
                 onCheckoutTag = { viewModel.checkoutTagCommit(tag) },
                 onDeleteTag = { viewModel.deleteTag(tag) }
@@ -329,7 +373,7 @@ fun LazyListScope.tags(
 
 fun LazyListScope.stashes(
     stashesState: StashesState,
-    selectedItem: SelectedItem,
+    selectedItems: SelectedItems,
     onExpandStashes: () -> Unit,
     onSelectStash: (Commit) -> Unit,
     onApplyStash: (Commit) -> Unit,
@@ -358,7 +402,7 @@ fun LazyListScope.stashes(
         items(stashes, key = { it.hash }) { stash ->
             Stash(
                 stash,
-                isSelected = selectedItem is SelectedItem.CommitItem && selectedItem.isStash && selectedItem.commit.hash == stash.hash,
+                isSelected = selectedItems is SelectedItems.Commits && selectedItems.isStash && selectedItems.commit.hash == stash.hash,
                 onClick = { onSelectStash(stash) },
                 onApply = { onApplyStash(stash) },
                 onPop = { onPopStash(stash) },
@@ -427,12 +471,13 @@ private fun Branch(
     branch: Branch,
     currentBranch: Branch?,
     isSelectedItem: Boolean,
+    selectedBranches: List<Branch>,
     onBranchClicked: () -> Unit,
     onBranchDoubleClicked: () -> Unit,
     onCheckoutBranch: (Branch) -> Unit,
     onMergeBranch: (Branch) -> Unit,
     onRebaseBranch: (Branch) -> Unit,
-    onDeleteBranch: (Branch) -> Unit,
+    onDeleteBranch: (List<Branch>) -> Unit,
     onChangeDefaultUpstreamBranch: (Branch) -> Unit,
     onRenameBranch: (Branch) -> Unit,
     onCopyBranchNameToClipboard: (Branch) -> Unit,
@@ -443,12 +488,13 @@ private fun Branch(
         items = {
             branchContextMenuItems(
                 branch = branch,
+                selectedBranches = selectedBranches,
                 currentBranch = currentBranch,
                 isCurrentBranch = isCurrentBranch,
                 isLocal = true,
                 onCheckoutBranch = onCheckoutBranch,
                 onMergeBranch = onMergeBranch,
-                onDeleteBranch = onDeleteBranch,
+                onDeleteLocalBranch = onDeleteBranch,
                 onRebaseBranch = onRebaseBranch,
                 onPushToRemoteBranch = {},
                 onPullFromRemoteBranch = {},
@@ -510,10 +556,11 @@ private fun Remote(
 @Composable
 private fun RemoteBranches(
     remoteBranch: Branch,
-    currentBranch: Branch?,
+    isSelected: Boolean,
+    selectedBranches: List<Branch>,
     onBranchClicked: () -> Unit,
     onCheckoutBranch: (Branch) -> Unit,
-    onDeleteBranch: (Branch) -> Unit,
+    onDeleteBranch: (List<Branch>) -> Unit,
     onPushRemoteBranch: (Branch) -> Unit,
     onPullRemoteBranch: (Branch) -> Unit,
     onRebaseRemoteBranch: (Branch) -> Unit,
@@ -524,12 +571,13 @@ private fun RemoteBranches(
         items = {
             branchContextMenuItems(
                 branch = remoteBranch,
-                currentBranch = currentBranch,
+                currentBranch = null,
                 isCurrentBranch = false,
                 isLocal = false,
+                selectedBranches = selectedBranches,
                 onCheckoutBranch = onCheckoutBranch,
                 onMergeBranch = onMergeRemoteBranch,
-                onDeleteBranch = {},
+                onDeleteLocalBranch = {},
                 onDeleteRemoteBranch = onDeleteBranch,
                 onRebaseBranch = onRebaseRemoteBranch,
                 onPushToRemoteBranch = onPushRemoteBranch,
@@ -543,7 +591,7 @@ private fun RemoteBranches(
         SideMenuSubentry(
             text = remoteBranch.simpleName,
             extraPadding = 24.dp,
-            isSelected = false,
+            isSelected = isSelected,
             iconResourcePath = Res.drawable.branch,
             onClick = onBranchClicked,
             onDoubleClick = { onCheckoutBranch(remoteBranch) },
@@ -649,3 +697,9 @@ private fun Submodule(
         }
     }
 }
+
+
+// Hash map of key value -> Key=identifier, value=multiselection object
+
+
+// given a list, knowing the selected and the new index interaction
