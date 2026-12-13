@@ -192,6 +192,9 @@ class RepositoryOpenViewModel @Inject constructor(
     val selectedItems: StateFlow<SelectedItems>
         field = MutableStateFlow<SelectedItems>(SelectedItems.UncommittedChanges)
 
+    val lastScrolledSelectedItemsInLog: StateFlow<SelectedItems?>
+        field = MutableStateFlow<SelectedItems?>(null)
+
     val isExpandedBranches: StateFlow<Boolean>
         field = MutableStateFlow<Boolean>(true)
 
@@ -1361,6 +1364,10 @@ class RepositoryOpenViewModel @Inject constructor(
             val file = File(worktreeDir + File.separator + folderPath)
             file.openFileInFolder()
         }
+    }
+
+    fun lastSelectedItemScrolled(selectedItems: SelectedItems) {
+        lastScrolledSelectedItemsInLog.value = selectedItems
     }
 }
 
