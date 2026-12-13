@@ -52,6 +52,7 @@ fun AddSubmodulesDialog(
     LaunchedEffect(viewModel) {
         viewModel.onDataIsValid.collect {
             viewModel.createSubmodule(repositoryField, directoryField.text)
+            onDismiss()
         }
     }
 
