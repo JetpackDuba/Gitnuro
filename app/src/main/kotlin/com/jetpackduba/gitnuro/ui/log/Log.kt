@@ -112,6 +112,8 @@ fun Log(
     viewModel: RepositoryOpenViewModel,
     selectedItem: SelectedItem,
     repositoryState: RepositoryState,
+    lastScrolledSelectedItemsInLog: SelectedItem?,
+    onScrolledToSelectedItem: (SelectedItem) -> Unit,
     onCreateBranch: (Commit) -> Unit,
     onResetBranch: (Commit) -> Unit,
     onCreateTag: (Commit) -> Unit,
@@ -136,11 +138,14 @@ fun Log(
     }
 
     LaunchedEffect(selectedItem) {
+        if (selectedItem == lastScrolledSelectedItemsInLog) return@LaunchedEffect
+
         if (
             (selectedItem is SelectedItem.CommitBasedItem && selectedItem !is SelectedItem.CommitItem) ||
             (selectedItem is SelectedItem.CommitItem && selectedItem.scrollToItem)
         ) {
             scrollToCommit(logStatus.verticalScrollState, logStatus.commitList, selectedItem.commit)
+            onScrolledToSelectedItem(selectedItem)
         }
     }
 

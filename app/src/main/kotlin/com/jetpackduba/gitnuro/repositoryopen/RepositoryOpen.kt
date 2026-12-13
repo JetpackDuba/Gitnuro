@@ -301,11 +301,15 @@ fun MainContentView(
                         Box(modifier = Modifier.weight(1f, true)) {
                             val showDiff = diffSelected?.entries?.count() == 1
 
+                            val lastScrolledSelectedItemsInLog by viewModel.lastScrolledSelectedItemsInLog.collectAsState()
+
                             Log(
                                 modifier = Modifier.focusable(!showDiff),
                                 viewModel = viewModel,
                                 selectedItem = selectedItem,
+                                lastScrolledSelectedItemsInLog = lastScrolledSelectedItemsInLog,
                                 repositoryState = repositoryState,
+                                onScrolledToSelectedItem = { selectedItems -> viewModel.lastSelectedItemScrolled(selectedItems) },
                                 // TODO Move nav outside of this? Applies to next lines
                                 onCreateBranch = { onNavigate(Screen.BranchCreate(it)) },
                                 onResetBranch = { onNavigate(Screen.BranchReset(it)) },
