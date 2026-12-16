@@ -15,7 +15,7 @@ class InitializeSubmoduleUseCase @Inject constructor(
     operator fun invoke(path: String) {
         useCaseExecutor.executeLaunch(
             taskType = TaskType.InitSubmodule,
-            dataToRefresh = arrayOf(DataToRefresh.SUBMODULES),
+            dataToRefresh = arrayOf(DataToRefresh.SUBMODULES, DataToRefresh.LOG, DataToRefresh.STATUS),
         ) { repositoryPath ->
             initializeSubmoduleGitAction(repositoryPath, path).bind()
             updateSubmoduleGitAction(repositoryPath, path)
