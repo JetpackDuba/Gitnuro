@@ -33,6 +33,10 @@ class SshCredentialsProvider @Inject constructor(
             .filterIsInstance<Password>()
             .first()
 
+        return getWithPassword(uri, passwordItem, null)
+    }
+
+    fun getWithPassword(uri: URIish?, passwordItem: CredentialItem.Password, password: String?): Boolean {
         val cachedCredentials = credentialsCacheRepository.getCachedSshCredentials(uri.toString())
         val cacheCredentialsInMemory = runBlocking {
             globalSettingsService.cacheCredentialsInMemory.firstOrNull()
@@ -40,7 +44,7 @@ class SshCredentialsProvider @Inject constructor(
 
         if (cachedCredentials == null || !cacheCredentialsInMemory) {
             val sshCredentials = runBlocking {
-                credentialsStateManager.requestSshCredentials(isRetry = false, null)
+                credentialsStateManager.requestSshCredentials(isRetry = !password.isNullOrEmpty(), password)
             }
 
             passwordItem.value = sshCredentials.password.toCharArray()
