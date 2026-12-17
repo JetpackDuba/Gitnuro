@@ -44,12 +44,18 @@ class SshRemoteSession @Inject constructor() : RemoteSession {
         session.setup(uri.host, uri.user ?: "", port).throwIfSshMessage()
 
         var result = session.publicKeyAuth("")
+        var password = ""
 
-        if (result == 2) {//AuthStatus.DENIED) {
+        while (result == 2) {//AuthStatus.DENIED) {
             val passwordCredentialItem = CredentialItem.Password()
-            sshCredentialsProvider.get(uri, passwordCredentialItem)
 
-            val password = passwordCredentialItem.value.joinToString("")
+            if (sshCredentialsProvider is SshCredentialsProvider) {
+                sshCredentialsProvider.getWithPassword(uri, passwordCredentialItem, password)
+            } else {
+                sshCredentialsProvider.get(uri, passwordCredentialItem)
+            }
+
+            password = passwordCredentialItem.value.joinToString("")
 
             result = session.publicKeyAuth(password)
 
